@@ -1,0 +1,1315 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BSUID — A nova identidade do WhatsApp</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --bg-elev: #111726;
+    --bg-card: #131a2c;
+    --line: #1f2937;
+    --line-bright: #334155;
+    --text: #f5f1ea;
+    --text-dim: #94a3b8;
+    --text-faint: #64748b;
+    --lime: #6E40C9;
+    --lime-dim: #4c2a8a;
+    --lime-bright: #a78bfa;
+    --amber: #fbbf24;
+    --rose: #fb7185;
+    --cyan: #67e8f9;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Open Sans', system-ui, sans-serif;
+    font-size: 16px;
+    line-height: 1.65;
+    overflow-x: hidden;
+    background-image:
+      radial-gradient(circle at 15% 10%, rgba(110, 64, 201, 0.06) 0%, transparent 40%),
+      radial-gradient(circle at 85% 80%, rgba(103, 232, 249, 0.05) 0%, transparent 45%),
+      linear-gradient(rgba(255,255,255,0.015) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.015) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 60px 60px, 60px 60px;
+    background-attachment: fixed;
+  }
+
+  ::selection { background: var(--lime); color: var(--bg); }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 10px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--line-bright); border-radius: 5px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--lime-dim); }
+
+  /* ── LAYOUT ── */
+  .container { max-width: 1200px; margin: 0 auto; padding: 0 32px; }
+
+  section { padding: 120px 0; position: relative; }
+
+  /* ── NAV ── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0;
+    padding: 18px 32px;
+    display: flex; justify-content: space-between; align-items: center;
+    z-index: 100;
+    backdrop-filter: blur(20px);
+    background: rgba(10, 14, 26, 0.7);
+    border-bottom: 1px solid var(--line);
+  }
+  .logo {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+  }
+  .logo .dot { color: var(--lime); }
+  nav .meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-faint);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+  }
+
+  /* ── HERO ── */
+  .hero {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 120px 0 80px;
+  }
+  .hero-tag {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--lime);
+    margin-bottom: 32px;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.2s forwards;
+  }
+  .hero-tag::before {
+    content: '';
+    width: 8px; height: 8px;
+    background: var(--lime);
+    border-radius: 50%;
+    box-shadow: 0 0 12px var(--lime);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(1.3); }
+  }
+
+  h1 {
+    font-family: 'Open Sans', sans-serif;
+    font-size: clamp(64px, 10vw, 140px);
+    font-weight: 800;
+    line-height: 0.95;
+    letter-spacing: -0.04em;
+    margin-bottom: 28px;
+    opacity: 0;
+    animation: fadeUp 1s 0.4s forwards;
+  }
+  h1 em {
+    color: var(--lime);
+  }
+
+  .hero-sub {
+    font-size: clamp(18px, 2vw, 22px);
+    color: var(--text-dim);
+    max-width: 720px;
+    line-height: 1.5;
+    margin-bottom: 60px;
+    opacity: 0;
+    animation: fadeUp 1s 0.6s forwards;
+  }
+
+  /* BSUID display block */
+  .bsuid-display {
+    background: var(--bg-elev);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 40px;
+    max-width: 760px;
+    position: relative;
+    overflow: hidden;
+    opacity: 0;
+    animation: fadeUp 1s 0.8s forwards;
+  }
+  .bsuid-display::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--lime), transparent);
+    animation: scanline 4s infinite;
+  }
+  @keyframes scanline {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+  }
+  .bsuid-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    margin-bottom: 16px;
+  }
+  .bsuid-value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: clamp(20px, 3vw, 32px);
+    font-weight: 500;
+    color: var(--text);
+    word-break: break-all;
+    line-height: 1.3;
+  }
+  .bsuid-value .country { color: var(--cyan); }
+  .bsuid-value .sep { color: var(--text-faint); }
+  .bsuid-value .id { color: var(--lime); }
+  .bsuid-cursor {
+    display: inline-block;
+    width: 12px; height: 1.2em;
+    background: var(--lime);
+    vertical-align: text-bottom;
+    margin-left: 4px;
+    animation: blink 1s infinite;
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  .bsuid-anatomy {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+    margin-top: 32px;
+    padding-top: 32px;
+    border-top: 1px solid var(--line);
+  }
+  .bsuid-anatomy div {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+  }
+  .bsuid-anatomy strong { color: var(--text); display: block; margin-bottom: 6px; font-size: 11px; }
+  .bsuid-anatomy span { color: var(--text-faint); line-height: 1.5; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── SECTION HEADERS ── */
+  .section-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+    color: var(--lime);
+    margin-bottom: 20px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .section-tag::before {
+    content: ''; width: 32px; height: 1px; background: var(--lime);
+  }
+  h2 {
+    font-family: 'Open Sans', sans-serif;
+    font-size: clamp(40px, 6vw, 72px);
+    font-weight: 800;
+    line-height: 1.0;
+    letter-spacing: -0.03em;
+    margin-bottom: 32px;
+    max-width: 900px;
+  }
+
+  .section-intro {
+    font-size: 19px;
+    color: var(--text-dim);
+    max-width: 720px;
+    line-height: 1.6;
+    margin-bottom: 64px;
+  }
+
+  /* ── BEFORE / AFTER ── */
+  .compare {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 24px;
+    align-items: stretch;
+  }
+  .compare-card {
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 36px;
+    position: relative;
+  }
+  .compare-card.old {
+    opacity: 0.7;
+  }
+  .compare-card.old::after {
+    content: 'DEPRECATED';
+    position: absolute; top: 16px; right: 16px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: var(--rose);
+    border: 1px solid var(--rose);
+    padding: 3px 8px;
+    border-radius: 3px;
+  }
+  .compare-card.new {
+    border-color: var(--lime-dim);
+    box-shadow: 0 0 0 1px var(--lime-dim), 0 30px 60px rgba(110, 64, 201, 0.08);
+  }
+  .compare-card.new::after {
+    content: 'NOW';
+    position: absolute; top: 16px; right: 16px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: var(--bg);
+    background: var(--lime);
+    padding: 3px 8px;
+    border-radius: 3px;
+    font-weight: 700;
+  }
+  .compare-card h3 {
+    font-family: 'Open Sans', sans-serif;
+    font-size: 28px;
+    font-weight: 800;
+    margin-bottom: 20px;
+  }
+  .compare-card .value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 18px;
+    padding: 16px 20px;
+    background: var(--bg);
+    border-radius: 8px;
+    margin-bottom: 24px;
+    border: 1px solid var(--line);
+  }
+  .compare-card.old .value { color: var(--rose); text-decoration: line-through; text-decoration-color: rgba(251, 113, 133, 0.4); }
+  .compare-card.new .value { color: var(--lime); }
+  .compare-card p {
+    color: var(--text-dim);
+    font-size: 15px;
+    line-height: 1.6;
+  }
+  .compare-arrow {
+    align-self: center;
+    font-size: 32px;
+    color: var(--lime);
+    font-family: 'Open Sans', sans-serif;
+  }
+
+  /* ── TIMELINE ── */
+  .timeline {
+    position: relative;
+    padding: 48px 0;
+    margin-top: 40px;
+  }
+  .timeline::before {
+    content: '';
+    position: absolute;
+    left: 0; right: 0; top: 50%;
+    height: 2px;
+    background: linear-gradient(90deg, var(--line), var(--lime), var(--lime), var(--line));
+  }
+  .timeline-track {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    position: relative;
+  }
+  .timeline-step {
+    text-align: center;
+    position: relative;
+    padding-top: 80px;
+  }
+  .timeline-step .dot {
+    position: absolute;
+    top: -10px; left: 50%;
+    transform: translateX(-50%);
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    background: var(--bg);
+    border: 2px solid var(--line-bright);
+    z-index: 2;
+  }
+  .timeline-step.active .dot {
+    background: var(--lime);
+    border-color: var(--lime);
+    box-shadow: 0 0 0 6px rgba(110, 64, 201, 0.15), 0 0 24px var(--lime);
+  }
+  .timeline-step.current .dot {
+    background: var(--bg);
+    border-color: var(--lime);
+    box-shadow: 0 0 0 6px rgba(110, 64, 201, 0.2);
+    animation: pulseRing 2s infinite;
+  }
+  @keyframes pulseRing {
+    0%, 100% { box-shadow: 0 0 0 6px rgba(110, 64, 201, 0.2); }
+    50% { box-shadow: 0 0 0 12px rgba(110, 64, 201, 0.05); }
+  }
+  .timeline-step .date {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--lime);
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+  }
+  .timeline-step .label {
+    font-family: 'Open Sans', sans-serif;
+    font-size: 22px;
+    margin-bottom: 8px;
+  }
+  .timeline-step .desc {
+    font-size: 13px;
+    color: var(--text-dim);
+    line-height: 1.5;
+  }
+
+  /* ── ALERT (lead reset) ── */
+  .alert-block {
+    background: linear-gradient(135deg, rgba(251, 191, 36, 0.08), rgba(251, 113, 133, 0.05));
+    border: 1px solid rgba(251, 191, 36, 0.3);
+    border-radius: 20px;
+    padding: 56px;
+    position: relative;
+    overflow: hidden;
+  }
+  .alert-block::before {
+    content: '!';
+    position: absolute;
+    right: -40px; top: -60px;
+    font-family: 'Open Sans', sans-serif;
+    font-size: 360px;
+    color: rgba(251, 191, 36, 0.06);
+    line-height: 1;
+  }
+  .alert-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+    color: var(--amber);
+    margin-bottom: 16px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .alert-tag::before {
+    content: '⚠';
+    font-size: 14px;
+  }
+  .alert-block h3 {
+    font-family: 'Open Sans', sans-serif;
+    font-size: 44px;
+    font-weight: 800;
+    line-height: 1.1;
+    margin-bottom: 24px;
+    max-width: 720px;
+  }
+  .alert-block p {
+    color: var(--text-dim);
+    font-size: 17px;
+    max-width: 680px;
+    line-height: 1.6;
+    margin-bottom: 16px;
+    position: relative;
+  }
+
+  /* lead reset visual */
+  .reset-viz {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    margin-top: 40px;
+    padding: 32px;
+    background: rgba(0,0,0,0.25);
+    border-radius: 12px;
+    flex-wrap: wrap;
+  }
+  .reset-node {
+    flex: 1;
+    min-width: 200px;
+    padding: 20px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--bg);
+  }
+  .reset-node .nlabel {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    color: var(--text-faint);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .reset-node .nval {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    color: var(--text);
+    word-break: break-all;
+  }
+  .reset-node.old .nval { color: var(--rose); opacity: 0.8; }
+  .reset-node.new .nval { color: var(--lime); }
+  .reset-break {
+    color: var(--amber);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-align: center;
+    position: relative;
+    padding: 0 12px;
+  }
+  .reset-break::before {
+    content: '✕';
+    display: block;
+    font-size: 28px;
+    margin-bottom: 4px;
+  }
+
+  /* ── TEAM CARDS ── */
+  .teams-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 20px;
+  }
+  .team-card {
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 28px;
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+  }
+  .team-card:hover {
+    transform: translateY(-4px);
+    border-color: var(--lime-dim);
+  }
+  .team-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 3px;
+    background: var(--lime);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.4s ease;
+  }
+  .team-card:hover::before { transform: scaleX(1); }
+
+  .team-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 20px;
+  }
+  .team-name {
+    font-family: 'Open Sans', sans-serif;
+    font-size: 28px;
+    font-weight: 800;
+  }
+  .severity {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 2px;
+    padding: 4px 10px;
+    border-radius: 3px;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+  .severity.high { background: rgba(251, 113, 133, 0.15); color: var(--rose); border: 1px solid rgba(251, 113, 133, 0.3); }
+  .severity.mid { background: rgba(251, 191, 36, 0.15); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.3); }
+
+  .team-impact {
+    color: var(--text-dim);
+    font-size: 14px;
+    line-height: 1.6;
+    margin-bottom: 16px;
+    padding-bottom: 16px;
+    border-bottom: 1px dashed var(--line);
+  }
+  .team-action {
+    font-size: 13px;
+    color: var(--text);
+    line-height: 1.6;
+  }
+  .team-action strong {
+    display: block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: var(--lime);
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+
+  /* ── FLOW DIAGRAM ── */
+  .flow {
+    background: var(--bg-elev);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 48px;
+    margin-top: 40px;
+  }
+  .flow-title {
+    font-family: 'Open Sans', sans-serif;
+    font-size: 32px;
+    margin-bottom: 8px;
+  }
+  .flow-desc {
+    color: var(--text-dim);
+    font-size: 15px;
+    margin-bottom: 40px;
+  }
+  .flow-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+  .flow-step {
+    display: grid;
+    grid-template-columns: 60px 1fr;
+    gap: 20px;
+    padding: 20px 0;
+    border-bottom: 1px solid var(--line);
+    align-items: center;
+  }
+  .flow-step:last-child { border-bottom: none; }
+  .flow-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--lime);
+    border: 1px solid var(--lime-dim);
+    border-radius: 50%;
+    width: 44px; height: 44px;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(110, 64, 201, 0.05);
+  }
+  .flow-content .step-actor {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--cyan);
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+  .flow-content .step-text {
+    color: var(--text);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  .flow-content code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--lime);
+    background: rgba(110, 64, 201, 0.08);
+    padding: 2px 6px;
+    border-radius: 3px;
+  }
+
+  /* ── VARIABLES TABLE ── */
+  .vars {
+    margin-top: 40px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+  .vars-row {
+    display: grid;
+    grid-template-columns: 1.2fr 0.6fr 2fr;
+    padding: 20px 28px;
+    border-bottom: 1px solid var(--line);
+    align-items: center;
+    gap: 16px;
+    transition: background 0.2s;
+  }
+  .vars-row:last-child { border-bottom: none; }
+  .vars-row.head {
+    background: var(--bg-elev);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--text-faint);
+    text-transform: uppercase;
+  }
+  .vars-row:not(.head):hover { background: var(--bg-card); }
+  .var-name {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    color: var(--lime);
+  }
+  .var-type {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--cyan);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .var-desc {
+    color: var(--text-dim);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  /* ── NEXT STEPS ── */
+  .steps-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 24px;
+  }
+  .step-card {
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 28px;
+  }
+  .step-card h4 {
+    font-family: 'Open Sans', sans-serif;
+    font-size: 26px;
+    font-weight: 800;
+    margin-bottom: 20px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .step-card h4::before {
+    content: '';
+    width: 6px; height: 24px;
+    background: var(--lime);
+    border-radius: 3px;
+  }
+  .step-card ul { list-style: none; }
+  .step-card li {
+    padding: 10px 0 10px 24px;
+    color: var(--text-dim);
+    font-size: 14px;
+    line-height: 1.5;
+    border-bottom: 1px dashed var(--line);
+    position: relative;
+  }
+  .step-card li:last-child { border-bottom: none; }
+  .step-card li::before {
+    content: '→';
+    position: absolute;
+    left: 0;
+    color: var(--lime);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* ── MERMAID DIAGRAMS ── */
+  .diagram-wrap {
+    background: var(--bg-elev);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 36px;
+    margin-bottom: 24px;
+    overflow-x: auto;
+  }
+  .diagram-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--lime-bright);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .diagram-title {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 28px;
+  }
+  .mermaid {
+    display: flex;
+    justify-content: center;
+    background: transparent;
+  }
+  .mermaid svg { max-width: 100%; height: auto; }
+
+  /* ── FOOTER ── */
+  footer {
+    border-top: 1px solid var(--line);
+    padding: 60px 0 80px;
+    margin-top: 80px;
+  }
+  .footer-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 60px;
+    align-items: start;
+  }
+  footer h5 {
+    font-family: 'Open Sans', sans-serif;
+    font-size: 36px;
+    font-weight: 800;
+    margin-bottom: 16px;
+  }
+  footer p {
+    color: var(--text-dim);
+    font-size: 15px;
+    margin-bottom: 16px;
+  }
+  footer a {
+    color: var(--lime);
+    text-decoration: none;
+    border-bottom: 1px solid var(--lime-dim);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    word-break: break-all;
+  }
+  footer a:hover { color: var(--text); border-color: var(--text); }
+  .footer-meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-faint);
+    letter-spacing: 1px;
+    line-height: 2;
+  }
+  .footer-meta strong { color: var(--text-dim); }
+
+  /* reveal-on-scroll */
+  .reveal { opacity: 0; transform: translateY(30px); transition: opacity 0.8s ease, transform 0.8s ease; }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+
+  /* responsive */
+  @media (max-width: 760px) {
+    section { padding: 80px 0; }
+    .container { padding: 0 20px; }
+    .compare { grid-template-columns: 1fr; gap: 16px; }
+    .compare-arrow { transform: rotate(90deg); justify-self: center; }
+    .timeline-track { grid-template-columns: 1fr 1fr; gap: 40px; row-gap: 60px; }
+    .alert-block { padding: 32px; }
+    .alert-block h3 { font-size: 32px; }
+    .footer-grid { grid-template-columns: 1fr; }
+    .vars-row { grid-template-columns: 1fr; gap: 6px; padding: 16px 20px; }
+    .vars-row.head { display: none; }
+    .reset-viz { flex-direction: column; }
+    .reset-break { transform: rotate(90deg); padding: 12px 0; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">withub<span class="dot">.</span>ai / aviso interno</div>
+  <div class="meta">v1.0 · MAI 2026</div>
+</nav>
+
+<!-- ═══ HERO ═══ -->
+<section class="hero">
+  <div class="container">
+    <div class="hero-tag">Migração Meta · WhatsApp Business API</div>
+    <h1>O telefone <em>some</em>.<br>Conheça o BSUID.</h1>
+    <p class="hero-sub">A Meta está substituindo o número de telefone como chave de identificação no WhatsApp por um novo identificador único e escopado por negócio. Isso muda como Desk, Witcom e todos os times que dependem do contato do usuário operam.</p>
+
+    <div class="bsuid-display">
+      <div class="bsuid-label">EXEMPLO DE BSUID</div>
+      <div class="bsuid-value">
+        <span class="country">BR</span><span class="sep">.</span><span class="id">13491208655302741918</span><span class="bsuid-cursor"></span>
+      </div>
+      <div class="bsuid-anatomy">
+        <div>
+          <strong>País</strong>
+          <span>ISO alpha-2</span>
+        </div>
+        <div>
+          <strong>Identificador</strong>
+          <span>até 128 alfanuméricos</span>
+        </div>
+        <div>
+          <strong>Escopo</strong>
+          <span>único por usuário + WABA</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ BEFORE / AFTER ═══ -->
+<section class="reveal">
+  <div class="container">
+    <div class="section-tag">A mudança</div>
+    <h2>De um número universal para uma <em>identidade por negócio</em>.</h2>
+    <p class="section-intro">Com a chegada dos <em>usernames</em> no WhatsApp, o número de telefone vira opcional para o usuário. Para garantir que empresas continuem identificando seus clientes, a Meta passa a enviar o BSUID em todos os webhooks de mensagem.</p>
+
+    <div class="compare">
+      <div class="compare-card old">
+        <h3>Como era</h3>
+        <div class="value">+55 11 98765-4321</div>
+        <p>Número de telefone como chave primária de identificação. O mesmo identificador valia para qualquer empresa — universal e exposto.</p>
+      </div>
+      <div class="compare-arrow">→</div>
+      <div class="compare-card new">
+        <h3>Como passa a ser</h3>
+        <div class="value">BR.13491208655302741918</div>
+        <p>BSUID enviado no campo <code style="font-family:'JetBrains Mono',monospace;color:var(--lime);background:rgba(163,230,53,0.08);padding:1px 5px;border-radius:3px;font-size:13px;">user_id</code> de todos os webhooks. Único por par usuário + portfólio empresarial. Cada negócio recebe um BSUID diferente para o mesmo usuário.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ TIMELINE ═══ -->
+<section class="reveal">
+  <div class="container">
+    <div class="section-tag">Cronograma</div>
+    <h2>Não é uma novidade <em>distante</em>.</h2>
+    <p class="section-intro">BSUIDs já chegam parcialmente nos webhooks desde abril de 2026. Em maio a presença é total. As ações dos times precisam ser iniciadas com urgência.</p>
+
+    <div class="timeline">
+      <div class="timeline-track">
+        <div class="timeline-step active">
+          <div class="dot"></div>
+          <div class="date">ABR 2026</div>
+          <div class="label">Rollout parcial</div>
+          <div class="desc">BSUIDs começam a aparecer em parte dos webhooks</div>
+        </div>
+        <div class="timeline-step current">
+          <div class="dot"></div>
+          <div class="date">MAI 2026</div>
+          <div class="label">Rollout total</div>
+          <div class="desc">BSUID em 100% dos webhooks de mensagem</div>
+        </div>
+        <div class="timeline-step">
+          <div class="dot"></div>
+          <div class="date">EM CURSO</div>
+          <div class="label">Adequação</div>
+          <div class="desc">Times implementando os novos fluxos no Desk e Witcom</div>
+        </div>
+        <div class="timeline-step">
+          <div class="dot"></div>
+          <div class="date">PRÓXIMO</div>
+          <div class="label">Operação plena</div>
+          <div class="desc">Identificação 100% via BSUID, telefone como dado secundário</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ ALERTA — LEAD RESET ═══ -->
+<section class="reveal">
+  <div class="container">
+    <div class="alert-block">
+      <div class="alert-tag">Impacto crítico · sem retrocompatibilidade</div>
+      <h3>O lead será <em>resetado</em>. Não há ponte automática entre o histórico antigo e o novo.</h3>
+      <p>Após a migração total, não existirá relacionamento direto entre o lead antigo (telefone) e o novo (BSUID). Para o sistema, é como se fosse uma nova pessoa. O histórico antigo só pode ser consultado manualmente, buscando pelo contato origem com o telefone do cliente.</p>
+
+      <div class="reset-viz">
+        <div class="reset-node old">
+          <div class="nlabel">Lead antigo</div>
+          <div class="nval">+55 11 98765-4321</div>
+        </div>
+        <div class="reset-break">
+          ✕
+          SEM VÍNCULO AUTOMÁTICO
+        </div>
+        <div class="reset-node new">
+          <div class="nlabel">Lead novo</div>
+          <div class="nval">BR.13491208655302741918</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ IMPACTO POR TIME ═══ -->
+<section class="reveal">
+  <div class="container">
+    <div class="section-tag">Impacto por time</div>
+    <h2>Quem é afetado e <em>o que precisa fazer</em>.</h2>
+    <p class="section-intro">Toda área que toca em identificadores de usuário no WhatsApp tem ações concretas a executar. Os impactos vão de redesenho de produto a adequação de pipelines analíticos.</p>
+
+    <div class="teams-grid">
+      <div class="team-card">
+        <div class="team-header">
+          <div class="team-name">Produto</div>
+          <div class="severity high">Alto</div>
+        </div>
+        <div class="team-impact">Redesenho das funcionalidades de busca e visualização por telefone e do fluxo de broadcast.</div>
+        <div class="team-action">
+          <strong>Ação</strong>
+          Priorizar histórias no backlog, validar novos fluxos com as squads e repassar o endpoint do Core ao Chatbot/Backend.
+        </div>
+      </div>
+
+      <div class="team-card">
+        <div class="team-header">
+          <div class="team-name">Dados</div>
+          <div class="severity high">Alto</div>
+        </div>
+        <div class="team-impact">Pipelines e consultas que usam telefone como contato origem precisam migrar para o novo atributo BSUID.</div>
+        <div class="team-action">
+          <strong>Ação</strong>
+          Consultar o novo atributo BSUID + telefone de contato para fazer o de-para nos modelos e análises existentes.
+        </div>
+      </div>
+
+      <div class="team-card">
+        <div class="team-header">
+          <div class="team-name">Chatbot / Backend</div>
+          <div class="severity high">Alto</div>
+        </div>
+        <div class="team-impact">Quando o número de contato não existir, deve salvar o telefone para viabilizar buscas na plataforma Desk e nos dados.</div>
+        <div class="team-action">
+          <strong>Ação</strong>
+          Implementar a chamada ao endpoint do Core para salvar o contato (incluindo telefone) na primeira conversa de cada BSUID.
+        </div>
+      </div>
+
+      <div class="team-card">
+        <div class="team-header">
+          <div class="team-name">BKO</div>
+          <div class="severity mid">Médio</div>
+        </div>
+        <div class="team-impact">Ferramentas internas de busca por número podem não retornar resultados para usuários migrados ao BSUID.</div>
+        <div class="team-action">
+          <strong>Ação</strong>
+          Validar ferramentas de consulta e reportar gaps ao time de Produto durante o rollout.
+        </div>
+      </div>
+
+      <div class="team-card">
+        <div class="team-header">
+          <div class="team-name">Operação</div>
+          <div class="severity mid">Médio</div>
+        </div>
+        <div class="team-impact">Atendentes podem ter dificuldade ao buscar contatos cujo histórico estava vinculado ao número de telefone.</div>
+        <div class="team-action">
+          <strong>Ação</strong>
+          Acompanhar o rollout e coletar feedback do time de atendimento.
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ NOVO FLUXO — DESK ═══ -->
+<section class="reveal">
+  <div class="container">
+    <div class="section-tag">Fluxos impactados · Desk</div>
+    <h2>O Witcom vira a <em>fonte de verdade</em> do contato.</h2>
+    <p class="section-intro">Sem número no webhook de origem, é o chatbot que precisa solicitar o telefone via botão nativo de compartilhamento do WhatsApp. O Witcom faz a persistência — o chatbot apenas inicia a coleta.</p>
+
+    <div class="flow">
+      <div class="flow-title">Coleta de contato — fluxo to-be</div>
+      <div class="flow-desc">Quando <code style="font-family:'JetBrains Mono',monospace;color:var(--lime);background:rgba(163,230,53,0.08);padding:1px 5px;border-radius:3px;font-size:13px;">contact.phone</code> está ausente no Witcom</div>
+
+      <div class="flow-steps">
+        <div class="flow-step">
+          <div class="flow-num">01</div>
+          <div class="flow-content">
+            <div class="step-actor">Usuário → Meta</div>
+            <div class="step-text">Usuário envia mensagem pelo WhatsApp.</div>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-num">02</div>
+          <div class="flow-content">
+            <div class="step-actor">Meta → Witcom</div>
+            <div class="step-text">Webhook chega com BSUID, sem número de telefone.</div>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-num">03</div>
+          <div class="flow-content">
+            <div class="step-actor">Witcom → Desk</div>
+            <div class="step-text">Cria ticket com <code>BSUID + providerIdentifier</code>. Desk responde com <code>{ id, idAccount }</code>.</div>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-num">04</div>
+          <div class="flow-content">
+            <div class="step-actor">Chatbot → Usuário</div>
+            <div class="step-text">Como <code>contact.phone</code> está ausente, o chatbot envia botão nativo de compartilhamento de contato.</div>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-num">05</div>
+          <div class="flow-content">
+            <div class="step-actor">Usuário → Meta → Witcom</div>
+            <div class="step-text">Usuário toca, compartilha, e o webhook traz o <code>phoneNumber</code>.</div>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-num">06</div>
+          <div class="flow-content">
+            <div class="step-actor">Witcom → Desk</div>
+            <div class="step-text">HTTP salva <code>contact.phone</code> vinculado ao BSUID. Atendimento prossegue normalmente.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ WITCOM — NOVAS VARIÁVEIS ═══ -->
+<section class="reveal">
+  <div class="container">
+    <div class="section-tag">Fluxos impactados · Witcom</div>
+    <h2>Novas variáveis e um novo formato de <em>idLead</em>.</h2>
+    <p class="section-intro">A busca passa a usar BSUID como chave primária — telefone vira critério secundário. Históricos antigos são arquivados, sem busca automática no fluxo operacional.</p>
+
+    <div style="background: var(--bg-elev); border:1px solid var(--line); padding:32px; border-radius:14px; margin-bottom:32px;">
+      <div style="font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:2px; color: var(--text-faint); text-transform:uppercase; margin-bottom:12px;">Novo formato de idLead</div>
+      <div style="font-family:'JetBrains Mono',monospace; font-size:20px; color: var(--lime); word-break:break-all;">BR.13491208655302741918<span style="color:var(--text-faint)">@withub.ai</span></div>
+      <div style="color:var(--text-dim); font-size:13px; margin-top:8px;">Padrão técnico: <code style="font-family:'JetBrains Mono',monospace;color:var(--cyan);">BSUID + sufixo</code></div>
+    </div>
+
+    <div class="vars">
+      <div class="vars-row head">
+        <div>Variável</div>
+        <div>Tipo</div>
+        <div>Descrição</div>
+      </div>
+      <div class="vars-row">
+        <div class="var-name">hasContact</div>
+        <div class="var-type">boolean</div>
+        <div class="var-desc">Sinaliza se o lead já possui um <code style="font-family:'JetBrains Mono',monospace;color:var(--lime);font-size:13px;">phoneNumber</code> devidamente vinculado ao seu cadastro.</div>
+      </div>
+      <div class="vars-row">
+        <div class="var-name">contactPhoneUpdatedAt</div>
+        <div class="var-type">timestamp</div>
+        <div class="var-desc">Registra a data e hora da última atualização realizada no número de contato.</div>
+      </div>
+      <div class="vars-row">
+        <div class="var-name">contact.phone</div>
+        <div class="var-type">string</div>
+        <div class="var-desc">Atributo interno do objeto <code style="font-family:'JetBrains Mono',monospace;color:var(--lime);font-size:13px;">contacts</code> que armazena o número de telefone efetivo do lead.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ DIAGRAMAS ═══ -->
+<section class="reveal">
+  <div class="container">
+    <div class="section-tag">Diagramas dos fluxos</div>
+    <h2>O fluxo, em <em>visualização</em>.</h2>
+    <p class="section-intro">Os mesmos passos descritos acima, agora em formato de diagrama de sequência e fluxograma — os mesmos artefatos que estão no documento técnico oficial.</p>
+
+    <div class="diagram-wrap">
+      <div class="diagram-label">Figura 1</div>
+      <div class="diagram-title">Busca de Contato — Fluxo de Salvamento (TO-BE)</div>
+      <div class="mermaid">
+sequenceDiagram
+    participant U as Usuário
+    participant M as Meta
+    participant W as Witcom / Bot
+    participant D as Desk
+
+    U->>M: Envia mensagem
+    M->>W: Webhook com BSUID (sem número de telefone)
+    W->>W: Verifica contact.phone no lead
+    W->>D: Create ticket (BSUID + providerIdentifier)
+    D->>D: Busca contato para vincular ao novo ticket
+    D->>W: Response — { id, idAccount }
+
+    alt contact.phone ausente no Witcom
+        Note over W: Chatbot solicita contato ao usuário
+        W->>M: Envia botão nativo de compartilhamento de contato
+        M->>U: Botão de compartilhamento (WhatsApp nativo)
+        U->>M: Usuário toca e compartilha contato
+        M->>W: Webhook com phoneNumber do contato compartilhado
+        W->>D: HTTP — salva contact.phone (BSUID + telefone)
+        D->>W: Confirmação de salvamento
+    else contact.phone presente no Witcom
+        Note over W: Contato disponível — atendimento continua normalmente
+    end
+
+    Note over W,D: Sem contact.phone, atendimento continua — mas busca por telefone ficará indisponível para esse contato
+      </div>
+    </div>
+
+    <div class="diagram-wrap">
+      <div class="diagram-label">Figura 2</div>
+      <div class="diagram-title">Fluxo de Salvamento de Dados — Visão Geral (TO-BE)</div>
+      <div class="mermaid">
+flowchart TD
+    A([Usuário envia mensagem]) --> B["Meta envia webhook com BSUID<br/>(sem número de telefone)"]
+    B --> C["Witcom recebe webhook"]
+    C --> D["Chatbot cria ticket no Desk<br/>(BSUID + providerIdentifier)"]
+    D --> E["Desk busca contatos antigos<br/>para vincular ao ticket"]
+    E --> F["Desk retorna { idTicket, idAccount }"]
+    F --> G{contact.phone<br/>presente no Witcom?}
+    G -->|Sim| H([Atendimento continua normalmente])
+    G -->|Não| I["Chatbot envia botão nativo<br/>de compartilhamento de contato"]
+    I --> J["Usuário toca e compartilha contato"]
+    J --> K["Meta envia webhook com phoneNumber"]
+    K --> L["Witcom faz chamada HTTP<br/>para salvar contact.phone no Desk"]
+    L --> M["Desk confirma salvamento"]
+    M --> H
+
+    style A fill:#2a1f47,stroke:#a78bfa,color:#f5f1ea
+    style H fill:#2a1f47,stroke:#a78bfa,color:#f5f1ea
+    style G fill:#3d2810,stroke:#fbbf24,color:#fef3c7
+    style I fill:#0d2a3d,stroke:#67e8f9,color:#e0f2fe
+    style L fill:#0d2a3d,stroke:#67e8f9,color:#e0f2fe
+    style B fill:#1a1d2e,stroke:#475569,color:#cbd5e1
+    style C fill:#1a1d2e,stroke:#475569,color:#cbd5e1
+    style D fill:#1a1d2e,stroke:#475569,color:#cbd5e1
+    style E fill:#1a1d2e,stroke:#475569,color:#cbd5e1
+    style F fill:#1a1d2e,stroke:#475569,color:#cbd5e1
+    style J fill:#1a1d2e,stroke:#475569,color:#cbd5e1
+    style K fill:#1a1d2e,stroke:#475569,color:#cbd5e1
+    style M fill:#1a1d2e,stroke:#475569,color:#cbd5e1
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ PRÓXIMOS PASSOS ═══ -->
+<section class="reveal">
+  <div class="container">
+    <div class="section-tag">Próximos passos</div>
+    <h2>O que cada time precisa <em>fazer agora</em>.</h2>
+    <p class="section-intro">Ações por área para garantir que a operação atravesse a migração sem ruído. Tudo deve começar imediatamente.</p>
+
+    <div class="steps-grid">
+      <div class="step-card">
+        <h4>Produto</h4>
+        <ul>
+          <li>Criar e priorizar histórias de adequação da busca por telefone e do broadcast no backlog</li>
+          <li>Validar os novos fluxos com as squads de desenvolvimento</li>
+          <li>Definir e repassar o endpoint do Core ao time de Chatbot/Backend</li>
+        </ul>
+      </div>
+
+      <div class="step-card">
+        <h4>Dados</h4>
+        <ul>
+          <li>Utilizar o novo atributo BSUID vinculado ao contato para realizar o de-para nos pipelines e modelos analíticos existentes</li>
+        </ul>
+      </div>
+
+      <div class="step-card">
+        <h4>Chatbot / Backend</h4>
+        <ul>
+          <li>Criar verificação de presença de contact.phone no Witcom</li>
+          <li>Quando não existir, enviar botão nativo de compartilhamento de contato</li>
+        </ul>
+      </div>
+
+      <div class="step-card">
+        <h4>BKO</h4>
+        <ul>
+          <li>Validar ferramentas internas de consulta de contatos</li>
+          <li>Reportar gaps ao time Tech durante o rollout</li>
+        </ul>
+      </div>
+
+      <div class="step-card">
+        <h4>Operação</h4>
+        <ul>
+          <li>Acompanhar o rollout e coletar feedbacks do time de atendimento</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ FOOTER ═══ -->
+<footer>
+  <div class="container">
+    <div class="footer-grid">
+      <div>
+        <h5>Dúvidas, gaps, contribuições?</h5>
+        <p>Direcionar ao time Tech. O documento será atualizado conforme avança o rollout e novos pontos surgem com as squads.</p>
+        <p style="margin-top:24px;">Referência oficial:</p>
+        <a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/business-scoped-user-ids/" target="_blank" rel="noopener">developers.facebook.com / business-scoped-user-ids</a>
+      </div>
+      <div class="footer-meta">
+        <strong>DOCUMENTO</strong><br>
+        Aviso interno · BSUID<br>
+        <br>
+        <strong>VERSÃO</strong><br>
+        v1.0 · MAI 2026<br>
+        <br>
+        <strong>CLASSIFICAÇÃO</strong><br>
+        Interno — Mundiale / Withub
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script>
+  // mermaid init com tema escuro + roxo Withub
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: 'base',
+    themeVariables: {
+      background: 'transparent',
+      primaryColor: '#2a1f47',
+      primaryTextColor: '#f5f1ea',
+      primaryBorderColor: '#6E40C9',
+      lineColor: '#94a3b8',
+      secondaryColor: '#131a2c',
+      tertiaryColor: '#1f1837',
+      noteBkgColor: '#2d1f4e',
+      noteTextColor: '#e9d5ff',
+      noteBorderColor: '#6E40C9',
+      actorBkg: '#2a1f47',
+      actorBorder: '#6E40C9',
+      actorTextColor: '#f5f1ea',
+      actorLineColor: '#94a3b8',
+      signalColor: '#a78bfa',
+      signalTextColor: '#f5f1ea',
+      labelBoxBkgColor: '#2a1f47',
+      labelBoxBorderColor: '#6E40C9',
+      labelTextColor: '#f5f1ea',
+      loopTextColor: '#e9d5ff',
+      activationBkgColor: '#2a1f47',
+      activationBorderColor: '#a78bfa',
+      sequenceNumberColor: '#fff',
+      fontFamily: '"Open Sans", system-ui, sans-serif',
+      fontSize: '14px'
+    },
+    sequence: {
+      diagramMarginX: 30,
+      diagramMarginY: 20,
+      actorMargin: 70,
+      width: 170,
+      height: 50,
+      boxMargin: 12,
+      boxTextMargin: 6,
+      noteMargin: 14,
+      messageMargin: 45,
+      mirrorActors: true,
+      useMaxWidth: true
+    },
+    flowchart: {
+      curve: 'basis',
+      padding: 16,
+      useMaxWidth: true
+    }
+  });
+
+  // reveal on scroll
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.classList.add('visible');
+        observer.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.1 });
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+</script>
+
+</body>
+</html>
